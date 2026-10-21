@@ -24,7 +24,7 @@ as_repo_user git reset --hard origin/main
 # as_repo_user go test ./...
 as_repo_user go build -o donut-server.new ./cmd/donut-server
 as_repo_user mv donut-server.new donut-server
-systemctl restart donut
+sudo -n /usr/local/sbin/deploy-restart donut
 systemctl is-active --quiet donut
 curl -fsS --max-time 2 http://127.0.0.1:8080/ >/dev/null
 

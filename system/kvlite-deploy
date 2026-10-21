@@ -1,0 +1,36 @@
+#!/bin/bash
+# Deployinator runs deploy_scripts/kvlite.sh for each push event of Issaminu/kvlite, and that script runs this file as root through sudo.
+# Keep this file owned by root and not writable by other users.
+# Follow mode of the Blackout supervisor already tests each new commit of main, so this script updates only the supervisor itself.
+# When the supervisor code of origin/main is not the code of the running supervisor, it starts /usr/local/sbin/blackout-update in its own systemd unit.
+# That update stops the service gracefully, builds origin/main, and starts the service again.
+# The script does not wait for the update, because GitHub waits only 10 seconds for the answer.
+set -euo pipefail
+
+home=/var/lib/blackout
+as_blackout() { runuser -u blackout -- env HOME="$home" "$@"; }
+
+# Follow mode fetches the same repository, so a fetch can find a locked ref, and then the script tries again.
+fetch() {
+	for attempt in 1 2 3; do
+		as_blackout git -C "$home/kvlite" fetch --quiet origin && return 0
+		sleep 2
+	done
+	return 1
+}
+fetch
+
+target=$(as_blackout git -C "$home/kvlite" rev-parse --short origin/main)
+built=$(go version -m "$home/bin/blackout-supervisor" | awk '$2 ~ /^vcs\.revision=/ {sub(/^vcs\.revision=/, "", $2); print $2}')
+# The supervisor imports only the standard library, so only these paths change its binary.
+if [ -n "$built" ] && as_blackout git -C "$home/kvlite" diff --quiet "$built" origin/main -- internal/blackout/supervisor go.mod; then
+	echo "kvlite: the supervisor of $target is the running supervisor; follow mode tests $target"
+	exit 0
+fi
+if systemctl is-active --quiet blackout-update.service; then
+	# ponytail: the running update can miss this push; the next push that changes the supervisor updates it.
+	echo "kvlite: an update of the supervisor already runs"
+	exit 0
+fi
+systemd-run --quiet --unit blackout-update --collect /usr/local/sbin/blackout-update
+echo "kvlite: started the update of the supervisor to $target; see journalctl -u blackout-update"

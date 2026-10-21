@@ -1,0 +1,15 @@
+[Unit]
+Description=Deployinator - Golang Auto-Deployement Server
+After=network.target
+
+[Service]
+# Deployinator runs as the owner of the project directories, not as root.
+# Deploy scripts get root rights only through the files that deployinator.sudoers allows.
+User=issam
+Group=issam
+WorkingDirectory=/var/www/deployinator
+ExecStart=/var/www/deployinator/deployinator
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

@@ -18,4 +18,4 @@ as_repo_user git pull --ff-only origin main
 as_repo_user go mod tidy
 as_repo_user go build -buildvcs=false -o deployinator.new
 as_repo_user mv deployinator.new deployinator
-systemctl restart deployinator
+sudo -n /usr/local/sbin/deploy-restart deployinator

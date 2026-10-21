@@ -53,11 +53,12 @@ It listens for incoming deployment requests from GitHub Webhooks, validates them
 ### Environment Variables
 
 - `GIN_MODE`: Sets the Gin mode. Options are `debug`, `release`, and `test`.
-- `SECRET_KEY`: A secret key used to validate incoming deployment requests from GitHub.
+- `SECRET_KEY`: A secret key used to validate incoming deployment requests from GitHub. Deployinator rejects every request when this key is empty or not set.
+- `LISTEN_ADDR`: The address to listen on. The default is `127.0.0.1:4444`, so only a reverse proxy on the same host can reach Deployinator.
 
 ## Usage
 
-1. Deployinator listens on port `4444` by default.
+1. Deployinator listens on `127.0.0.1:4444` by default. Put a reverse proxy such as Nginx in front of it.
 2. To trigger a deployment, GitHub Webhooks should be configured to send a POST request to `http://yourdomain.com/<projectName>` with the HMAC SHA256 signature header.
 
 ### Setting up GitHub Webhooks
@@ -94,6 +95,22 @@ chmod +x deploy_scripts/*.sh
 ## Security
 
 Deployinator uses HMAC SHA256 to verify the authenticity of the deployment requests from GitHub. Ensure that your `SECRET_KEY` is kept secure and never exposed in your code or logs.
+
+A project name can contain only letters, digits, `-` and `_`. This keeps every request inside the `deploy_scripts` directory.
+
+### Run without root
+
+Do not run Deployinator as root. Run it as the user that owns the project directories.
+A deploy step that needs root calls a root-owned file through `sudo -n`.
+The `system` directory has these files:
+
+- `deployinator.service`: the systemd unit. It runs Deployinator as the `issam` user.
+- `deploy-restart`: restarts one service from a short allow list.
+- `kvlite-deploy`: the deploy steps for `Issaminu/kvlite` that need root.
+- `deployinator.sudoers`: lets the `issam` user run the two files above without a password.
+- `install.sh`: installs the files. Run `sudo bash system/install.sh helpers` first, then `sudo bash system/install.sh unit`.
+
+Change the user name and the paths in these files for your host.
 
 ## License
 
