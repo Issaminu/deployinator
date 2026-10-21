@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"os/exec"
+	"regexp"
 
 	"github.com/gin-gonic/gin"
 )
@@ -17,9 +18,19 @@ type Status struct {
 	message    string
 }
 
+// projectNamePattern accepts one path segment of letters, digits, "-" and "_".
+// A project name with "." or "/" could select a script outside the deploy_scripts directory.
+var projectNamePattern = regexp.MustCompile(`^/[A-Za-z0-9_-]+$`)
+
 func handleProjectDeploy(c *gin.Context) {
 	projectName := c.Param("projectName")
-	log.Printf("Received request to deploy project %s", projectName)
+	log.Printf("Received request to deploy project %q", projectName)
+
+	if !projectNamePattern.MatchString(projectName) {
+		log.Printf("Project name %q is not valid", projectName)
+		c.AbortWithStatus(404)
+		return
+	}
 
 	scriptPath := "./deploy_scripts" + projectName + ".sh"
 	_, err := os.Stat(scriptPath)
@@ -76,21 +87,25 @@ func validateSecret(c *gin.Context) {
 		return
 	}
 
-	realSecret, exist := os.LookupEnv("SECRET_KEY")
-	if !exist {
-		log.Print("SECRET_KEY not found in .env file")
+	// An empty key would let anyone compute a valid signature.
+	realSecret := os.Getenv("SECRET_KEY")
+	if realSecret == "" {
+		log.Print("SECRET_KEY is not set or is empty")
 		c.AbortWithStatus(500)
+		return
 	}
 
 	payloadBody, err := getPayloadBody(c)
 	if err != nil {
 		log.Printf("Error getting payload body: %s", err)
 		c.AbortWithStatus(500)
+		return
 	}
 
 	if err := verifySignature(payloadBody, realSecret, reqSecret); err != nil {
 		log.Printf("Error verifying signature: %s", err)
 		c.AbortWithStatus(401)
+		return
 	}
 }
 

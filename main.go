@@ -9,12 +9,23 @@ import (
 	"github.com/joho/godotenv"
 )
 
+// defaultListenAddr listens on the loopback interface only.
+// Requests must come through the Nginx reverse proxy on the same host.
+const defaultListenAddr = "127.0.0.1:4444"
+
 func init() {
 	if err := godotenv.Load(); err != nil {
 		log.Print("No .env file found")
 	}
 
 	gin.SetMode(os.Getenv("GIN_MODE"))
+}
+
+func listenAddr() string {
+	if addr := os.Getenv("LISTEN_ADDR"); addr != "" {
+		return addr
+	}
+	return defaultListenAddr
 }
 
 func main() {
@@ -26,8 +37,11 @@ func main() {
 	// Middleware to verify if the request was sent from GitHub
 	r.Use(validateSecret)
 
-	fmt.Println("Starting Deployinator server on port 4444")
+	addr := listenAddr()
+	fmt.Println("Starting Deployinator server on " + addr)
 
 	r.POST("/*projectName", handleProjectDeploy)
-	r.Run(":4444")
+	if err := r.Run(addr); err != nil {
+		log.Fatal(err)
+	}
 }
