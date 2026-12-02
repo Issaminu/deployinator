@@ -1,0 +1,38 @@
+#!/bin/bash
+# Ask systemd to restart one service. The deployinator user runs this file, and it needs no sudo.
+# Usage: request-restart [--no-wait] <service>
+# The script writes the trigger file /var/lib/deployinator/triggers/restart-<service>.
+# A root-owned path unit, deploy-restart@<service>.path, sees the change and restarts the service.
+# install.sh enables that path unit only for the services in its allow list.
+# A trigger file for a different service does nothing, because no path unit watches it.
+# Without --no-wait, the script waits until the service is active again, and fails after 60 seconds.
+set -euo pipefail
+
+wait=1
+if [ "${1:-}" = "--no-wait" ]; then
+	wait=0
+	shift
+fi
+service=${1:-}
+case "$service" in
+"" | *[!A-Za-z0-9_-]*)
+	echo "usage: request-restart [--no-wait] <service>" >&2
+	exit 2
+	;;
+esac
+
+started() { systemctl show -p ActiveEnterTimestampMonotonic --value "$service.service"; }
+
+before=$(started)
+date +%s.%N >"/var/lib/deployinator/triggers/restart-$service"
+if [ "$wait" -eq 0 ]; then
+	exit 0
+fi
+for _ in $(seq 60); do
+	if [ "$(started)" != "$before" ] && systemctl is-active --quiet "$service.service"; then
+		exit 0
+	fi
+	sleep 1
+done
+echo "request-restart: $service did not restart in 60 seconds" >&2
+exit 1

@@ -1,0 +1,12 @@
+# Restart one service when the deployinator user writes its trigger file.
+# install.sh enables an instance only for each service in its allow list, for example deploy-restart@donut.path.
+
+[Unit]
+Description=Watch the Deployinator restart trigger of %i
+
+[Path]
+PathChanged=/var/lib/deployinator/triggers/restart-%i
+Unit=deploy-restart@%i.service
+
+[Install]
+WantedBy=multi-user.target

@@ -3,13 +3,29 @@ Description=Deployinator - Golang Auto-Deployement Server
 After=network.target
 
 [Service]
-# Deployinator runs as the owner of the project directories, not as root.
-# Deploy scripts get root rights only through the files that deployinator.sudoers allows.
-User=issam
-Group=issam
+# Deployinator runs as its own system user, which owns the project directories.
+# The user has no sudo rights. To restart a service, a deploy script writes a trigger file,
+# and a root-owned path unit does the restart. See system/request-restart.
+User=deployinator
+Group=deployinator
 WorkingDirectory=/var/www/deployinator
+# Go and Composer keep their caches in this home directory.
+Environment=HOME=/var/lib/deployinator
 ExecStart=/var/www/deployinator/deployinator
 Restart=always
+
+# Deployinator and its deploy scripts cannot get more privileges, for example through sudo or other setuid programs.
+NoNewPrivileges=true
+RestrictSUIDSGID=true
+# They can write only to the project directories and to the home directory. They cannot read the home directories of users.
+ProtectSystem=strict
+ReadWritePaths=/var/lib/deployinator /var/www/deployinator /var/www/distributed-donut /var/www/PhoneJobing
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
 
 [Install]
 WantedBy=multi-user.target

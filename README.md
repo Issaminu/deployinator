@@ -100,15 +100,29 @@ A project name can contain only letters, digits, `-` and `_`. This keeps every r
 
 ### Run without root
 
-Do not run Deployinator as root. Run it as the user that owns the project directories.
-A deploy step that needs root calls a root-owned file through `sudo -n`.
+Do not run Deployinator as root or as a login user.
+Run it as the `deployinator` system user, and make that user the owner of the project directories.
+The `deployinator` user has no sudo rights. The unit sets `NoNewPrivileges`, so sudo and other setuid programs cannot give Deployinator more privileges.
+
+A deploy step that needs root does not run it directly.
+The deploy script writes a trigger file in `/var/lib/deployinator/triggers`.
+A root-owned systemd path unit watches that file and runs one fixed action.
+Deployinator cannot give arguments to the action, and a trigger file that no path unit watches does nothing.
+
 The `system` directory has these files:
 
-- `deployinator.service`: the systemd unit. It runs Deployinator as the `issam` user.
-- `deploy-restart`: restarts one service from a short allow list.
-- `kvlite-deploy`: the deploy steps for `Issaminu/kvlite` that need root.
-- `deployinator.sudoers`: lets the `issam` user run the two files above without a password.
-- `install.sh`: installs the files. Run `sudo bash system/install.sh helpers` first, then `sudo bash system/install.sh unit`.
+- `deployinator.service`: the systemd unit. It runs Deployinator as the `deployinator` user. Deployinator can write only to the project directories and its home directory, and cannot read the home directories of users.
+- `request-restart`: deploy scripts run it to restart a service. It writes the trigger file and waits until the service is active again.
+- `deploy-restart@.path` and `deploy-restart@.service`: restart one service when its trigger file changes. `install.sh` enables them only for the services in its allow list.
+- `kvlite-deploy`, `kvlite-deploy.path` and `kvlite-deploy.service`: the deploy steps for `Issaminu/kvlite` that need root.
+- `install.sh`: installs the files. Run these steps in this order:
+  1. `sudo bash system/install.sh user`
+  2. `sudo bash system/install.sh helpers`
+  3. `sudo bash system/install.sh unit`
+
+The `user` step gives the `deployinator` user only the Deployinator directory.
+Give it the other project directories yourself, for example with `sudo chown -R deployinator: /var/www/<project>`.
+Also add each project directory to `ReadWritePaths` in `deployinator.service`, because the unit makes all other paths read-only.
 
 Change the user name and the paths in these files for your host.
 

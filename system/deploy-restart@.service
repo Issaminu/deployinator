@@ -1,0 +1,8 @@
+# Started by deploy-restart@%i.path. It runs as root, but it does only one fixed thing: restart %i.service.
+
+[Unit]
+Description=Restart %i for Deployinator
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl restart %i.service

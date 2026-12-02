@@ -1,0 +1,8 @@
+# Started by kvlite-deploy.path. See /usr/local/sbin/kvlite-deploy.
+
+[Unit]
+Description=Deploy steps of kvlite for Deployinator
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/kvlite-deploy

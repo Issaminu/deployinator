@@ -1,0 +1,11 @@
+# Run the root deploy steps of Issaminu/kvlite when the deployinator user writes the trigger file.
+
+[Unit]
+Description=Watch the Deployinator trigger of kvlite
+
+[Path]
+PathChanged=/var/lib/deployinator/triggers/kvlite-deploy
+Unit=kvlite-deploy.service
+
+[Install]
+WantedBy=multi-user.target

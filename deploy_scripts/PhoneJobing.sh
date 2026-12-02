@@ -9,5 +9,5 @@ bun install
 php artisan optimize
 chmod -R 777 storage
 chmod -R 777 bootstrap/cache
-sudo -n /usr/local/sbin/deploy-restart php-fpm
-sudo -n /usr/local/sbin/deploy-restart mysqld
+/var/www/deployinator/system/request-restart php-fpm
+/var/www/deployinator/system/request-restart mysqld

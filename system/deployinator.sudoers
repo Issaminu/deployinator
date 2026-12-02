@@ -1,3 +1,0 @@
-# Deployinator runs as the issam user.
-# These two root-owned files do the deploy steps that need root.
-issam ALL=(root) NOPASSWD: /usr/local/sbin/deploy-restart, /usr/local/sbin/kvlite-deploy
